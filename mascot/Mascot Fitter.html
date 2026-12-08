@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot Fitter - floofgens.net</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+	display: flex;
+	background: #141414;
+	color: #eee;
+	font: 13px/1.35 Verdana, Geneva, sans-serif;
+	overflow: hidden;
+}
+
+/* ---------- sidebar ---------- */
+#side {
+	width: 330px;
+	flex: none;
+	height: 100%;
+	overflow-y: auto;
+	background: #222;
+	border-right: 1px solid #000;
+	padding: 12px;
+}
+#side h1 { font-size: 15px; margin: 0 0 2px; color: #ffee95; }
+#side .sub { color: #999; font-size: 11px; margin-bottom: 10px; }
+fieldset { border: 1px solid #3a3a3a; border-radius: 4px; margin: 0 0 10px; padding: 8px 10px 10px; min-width: 0; }
+legend { color: #ffee95; font-size: 11px; padding: 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.row.one { grid-template-columns: 1fr; }
+.row.three { grid-template-columns: 1fr 1fr 1fr; }
+button, .btn {
+	display: block; width: 100%;
+	background: #404040; color: #fff;
+	border: 0; border-radius: 4px;
+	padding: 7px 6px;
+	font: inherit; font-size: 12px; text-align: center;
+	cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+button:hover, .btn:hover { background: #4d4d4d; }
+button:disabled { opacity: .4; cursor: default; background: #404040; }
+button.on { background: #ffee95; color: #000; font-weight: bold; }
+button.primary { background: #e8c446; color: #000; font-weight: bold; padding: 10px 6px; font-size: 13px; }
+button.primary:hover { background: #ffee95; }
+button.primary:disabled { background: #e8c446; }
+button.step { flex: none; width: 28px; padding: 5px 0; font-size: 14px; line-height: 1; }
+label.line, div.line { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.line span.k { flex: none; width: 62px; color: #bbb; }
+.line output { flex: none; width: 54px; text-align: right; color: #ffee95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+input[type=range] { flex: 1; min-width: 0; accent-color: #e8c446; }
+input[type=number] { flex: 1; min-width: 0; background: #111; color: #ffee95; border: 1px solid #444; border-radius: 4px; padding: 4px 6px; font: inherit; font-size: 12px; text-align: right; }
+label.chk { display: flex; align-items: center; gap: 6px; margin-top: 8px; cursor: pointer; }
+input[type=checkbox] { accent-color: #e8c446; margin: 0; }
+select { flex: 1; min-width: 0; background: #404040; color: #fff; border: 0; border-radius: 4px; padding: 5px; font: inherit; font-size: 12px; }
+.hint { color: #999; font-size: 11px; margin-top: 6px; }
+#info { color: #bbb; font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#msg { margin-top: 8px; padding: 6px 8px; border-radius: 4px; background: #1a1a1a; color: #ccc; font-size: 11px; min-height: 30px; }
+#msg.warn { background: #4a2a12; color: #ffcf9a; }
+#msg.ok { background: #17361d; color: #b6ecc0; }
+kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4px; font: 10px/1.5 monospace; white-space: nowrap; }
+
+/* queue */
+#list { margin-top: 6px; max-height: 118px; overflow-y: auto; border-radius: 4px; background: #1a1a1a; }
+#list:empty { display: none; }
+#list .item { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #262626; }
+#list .item:last-child { border-bottom: 0; }
+#list .item:hover { background: #2a2a2a; }
+#list .item.cur { background: #3a3520; color: #ffee95; }
+#list .item .n { flex: none; width: 18px; color: #888; text-align: right; font-variant-numeric: tabular-nums; }
+#list .item .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#list .item .done { flex: none; width: 14px; color: #7ddc8c; text-align: center; }
+#list .item button { flex: none; width: 22px; padding: 2px 0; background: none; color: #999; font-size: 13px; }
+#list .item button:hover { background: #5a2a2a; color: #fff; }
+#nav { align-items: center; }
+#count { text-align: center; color: #bbb; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- stage ---------- */
+#view { flex: 1; position: relative; overflow: hidden; background: #1f1f1f; touch-action: none; cursor: grab; }
+#view.dragging { cursor: grabbing; }
+#view.pick { cursor: crosshair; }
+#view.bd-white { background: #fff; }
+#view.bd-checker {
+	background-color: #8a8a8a;
+	background-image: linear-gradient(45deg,#6f6f6f 25%,transparent 25%,transparent 75%,#6f6f6f 75%),
+		linear-gradient(45deg,#6f6f6f 25%,transparent 25%,transparent 75%,#6f6f6f 75%);
+	background-size: 24px 24px; background-position: 0 0, 12px 12px;
+}
+#view.dropping::after {
+	content: "Drop images to add them"; position: absolute; inset: 12px; z-index: 10;
+	border: 3px dashed #ffee95; border-radius: 8px; background: rgba(0,0,0,.6);
+	display: flex; align-items: center; justify-content: center; color: #ffee95; font-size: 22px;
+}
+#stage { position: absolute; left: 0; top: 0; width: 750px; height: 870px; transform-origin: 0 0; }
+#cv { position: absolute; left: 0; top: 0; width: 750px; height: 750px; display: block; }
+#bounds { position: absolute; left: 0; top: 0; width: 750px; height: 750px; outline: 1px dashed rgba(255,238,149,.55); pointer-events: none; }
+#guide, #sel { position: absolute; left: 0; top: 0; width: 750px; height: 750px; pointer-events: none; overflow: visible; }
+#sel .h { pointer-events: all; fill: #ffee95; stroke: #000; }
+#sel .h[data-h="0"], #sel .h[data-h="2"] { cursor: nwse-resize; }
+#sel .h[data-h="1"], #sel .h[data-h="3"] { cursor: nesw-resize; }
+#sel .h[data-h="rot"] { cursor: alias; }
+#sel .box-b { fill: none; stroke: #000; stroke-opacity: .6; }
+#sel .box-f { fill: none; stroke: #ffee95; }
+#sel .snap { stroke: #00e5ff; }
+#panels { position: absolute; left: 143px; top: 450px; width: 464px; pointer-events: none; font-family: Verdana, Geneva, sans-serif; }
+#stage.no-panels #panels, #stage.no-guide #guide { display: none; }
+.p-section { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: hsla(0,0%,6%,.5); border-radius: 4px; padding: 16px; margin-bottom: 8px; text-align: center; color: #fff; }
+.p-search { display: flex; height: 36px; background: #fff; border-radius: 4px; align-items: center; padding: 0 8px; color: #757575; font: 16px Roboto, Verdana, sans-serif; margin-bottom: 16px; }
+.p-buttons { display: flex; gap: 8px; }
+.p-buttons div { flex: 1; height: 32px; background: #404040; border-radius: 4px; font: bold 14px/32px Roboto, Verdana, sans-serif; }
+.p-news { height: 97px; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 12px; }
+.p-ftop { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: hsla(0,0%,6%,.5); border-radius: 4px 4px 0 0; height: 56px; padding: 0 16px; display: flex; align-items: center; color: #fff; font-size: 13px; }
+.p-fbot { background: #333; border-radius: 0 0 4px 4px; height: 154px; display: flex; align-items: center; justify-content: center; color: #888; font-size: 12px; }
+#empty { position: absolute; left: 0; top: 150px; width: 750px; text-align: center; color: #888; font-size: 16px; pointer-events: none; }
+#empty b { color: #ffee95; }
+#view.has-img #empty { display: none; }
+</style>
+</head>
+<body>
+
+<aside id="side">
+	<h1>Mascot Fitter</h1>
+	<div class="sub">floofgens.net · exports 1500 × 1500 PNG</div>
+
+	<fieldset>
+		<legend>1 · Entries</legend>
+		<div class="row one">
+			<label class="btn" for="file">Add images…</label>
+			<input id="file" type="file" accept="image/*" multiple hidden>
+		</div>
+		<div id="list"></div>
+		<div class="row three" id="nav">
+			<button id="prev" disabled title="Previous entry (Page Up)">◀ Prev</button>
+			<div id="count">0 / 0</div>
+			<button id="next" disabled title="Next entry (Page Down)">Next ▶</button>
+		</div>
+		<div id="info">Drop files on the preview, or paste an image.</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>Edit</legend>
+		<div class="row three">
+			<button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+			<button id="redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+			<button id="reset" disabled title="Put this entry back to how it was when loaded">Reset</button>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>2 · Background</legend>
+		<div class="row">
+			<button id="tool-move" class="on" title="Move, resize and rotate the art">Move</button>
+			<button id="tool-pick" title="Click a colour in the image to erase it">Remove colour</button>
+		</div>
+		<label class="line"><span class="k">Tolerance</span><input id="tol" type="range" min="0" max="120" value="28"><output id="tol-o">28</output></label>
+		<label class="chk"><input id="contig" type="checkbox" checked> Only the connected area I click</label>
+		<div class="row one">
+			<button id="reset-bg" disabled>Restore background</button>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>3 · Place</legend>
+		<div class="row one">
+			<button id="match" disabled title="Scale the art to the height of the current mascot (456px) and sit it on the search box">Match current mascot size</button>
+		</div>
+		<div class="line"><span class="k">Size</span>
+			<button id="size-dec" class="step" disabled title="1% smaller (−)">−</button>
+			<input id="size" type="range" min="0" max="1000" value="500" disabled>
+			<button id="size-inc" class="step" disabled title="1% bigger (+)">+</button>
+			<output id="size-o">–</output>
+		</div>
+		<div class="line"><span class="k">Rotate</span>
+			<button id="rot-dec" class="step" disabled title="1° anticlockwise">−</button>
+			<input id="rot" type="number" min="-180" max="180" step="0.5" value="0" disabled>
+			<button id="rot-inc" class="step" disabled title="1° clockwise">+</button>
+			<output>deg</output>
+		</div>
+		<div class="row">
+			<button id="sit" disabled title="Centre the art and rest its bottom edge on the search box">Sit on search box</button>
+			<button id="centre" disabled title="Centre the art left-to-right">Centre sideways</button>
+		</div>
+		<div class="row">
+			<button id="fit" disabled title="Fit the whole image inside the canvas">Fit canvas</button>
+			<button id="flip" disabled>Flip</button>
+		</div>
+		<div class="hint">Drag art to move, corners to resize, top knob to rotate (<kbd>Shift</kbd> = 15° steps). Scroll resizes. Arrows nudge 1px (<kbd>Shift</kbd> = 10). Art snaps to the centre and the box line; hold <kbd>Alt</kbd> to stop that.</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>View</legend>
+		<label class="chk"><input id="show-panels" type="checkbox" checked> Show homepage panels</label>
+		<label class="chk"><input id="show-guide" type="checkbox"> Show guide lines</label>
+		<label class="line"><span class="k">Backdrop</span>
+			<select id="backdrop">
+				<option value="">Site dark</option>
+				<option value="bd-checker">Checkerboard</option>
+				<option value="bd-white">White</option>
+			</select>
+		</label>
+	</fieldset>
+
+	<button id="export" class="primary" disabled>Export transparent PNG</button>
+	<div id="msg">Add one or more entries to start.</div>
+</aside>
+
+<main id="view">
+	<div id="stage" class="no-guide">
+		<canvas id="cv" width="1500" height="1500"></canvas>
+		<div id="bounds"></div>
+		<div id="empty">Drop mascot entries here<br>or use <b>Add images…</b></div>
+		<div id="panels">
+			<div class="p-section">
+				<div class="p-search">Search posts by tag</div>
+				<div class="p-buttons"><div>Latest</div><div>Popular</div></div>
+			</div>
+			<div class="p-section p-news">News box (size varies on the live site)</div>
+			<div class="p-ftop">Mascot by …</div>
+			<div class="p-fbot">Post counter and footer links</div>
+		</div>
+		<svg id="guide" viewBox="0 0 1500 1500">
+			<g fill="none" stroke="#000" stroke-opacity=".7" stroke-width="10">
+				<path d="M0 900H1500" stroke-dasharray="22 14"/>
+				<rect x="286" y="900" width="928" height="232"/>
+			</g>
+			<g fill="none" stroke="#ff00aa" stroke-width="4">
+				<path d="M0 900H1500" stroke-dasharray="22 14"/>
+				<rect x="286" y="900" width="928" height="232"/>
+				<path d="M750 0V900" stroke-dasharray="6 14" stroke-opacity=".7"/>
+			</g>
+		</svg>
+		<svg id="sel" viewBox="0 0 1500 1500" style="display:none">
+			<line id="snap-v" class="snap" x1="750" y1="-400" x2="750" y2="1900" style="display:none"/>
+			<line id="snap-h" class="snap" x1="-400" y1="910" x2="1900" y2="910" style="display:none"/>
+			<g id="sel-ui">
+				<polygon id="box-b" class="box-b"/>
+				<polygon id="box-f" class="box-f"/>
+				<line id="stem-b" class="box-b"/>
+				<line id="stem-f" class="box-f"/>
+				<rect class="h" data-h="0"/><rect class="h" data-h="1"/><rect class="h" data-h="2"/><rect class="h" data-h="3"/>
+				<circle class="h" data-h="rot"/>
+			</g>
+		</svg>
+	</div>
+</main>
+
+<script>
+(function () {
+	"use strict";
+	var S = 1500;             // export size
+	var BOX_TOP = 900;        // top edge of the search box inside the 1500px image
+	var FEET_OVERLAP = 10;    // art tucks this many px behind the box, like the current mascot
+	var FEET_Y = BOX_TOP + FEET_OVERLAP;
+	var MASCOT_H = 456;       // height of the current mascot's art in the 1500px image
+	var MAX_SRC = 3000;       // long-side cap for the working copy
+	var MIN_SCALE = 0.02, MAX_SCALE = 8;
+	var DEFAULT_TOL = 28;
+
+	var $ = function (id) { return document.getElementById(id); };
+	var view = $("view"), stage = $("stage"), cv = $("cv"), ctx = cv.getContext("2d");
+
+	var entries = [];   // queue: placement and background clicks are kept per entry
+	var ci = -1;        // index of the current entry
+	var cur = null;     // decoded pixels of the current entry
+	var loadToken = 0, tool = "move", K = 2;   // K = canvas px per screen px
+	function E() { return ci >= 0 ? entries[ci] : null; }
+	function ready() { return !!(cur && E()); }
+
+	/* ---------- messages ---------- */
+	var baseMsg = $("msg").textContent, baseCls = "";
+	function say(text, cls) { baseMsg = text; baseCls = cls || ""; showMsg(); }
+	function showMsg() {
+		var m = $("msg"), clip = ready() ? clipWarning() : "";
+		m.textContent = clip || baseMsg;
+		m.className = clip ? "warn" : baseCls;
+	}
+
+	/* ---------- stage scaling ---------- */
+	function layout() {
+		var vw = view.clientWidth, vh = view.clientHeight, pad = 16;
+		var s = Math.max(0.2, Math.min(1, (vw - pad * 2) / 750, (vh - pad * 2) / 870));
+		stage.style.transform = "scale(" + s + ")";
+		stage.style.left = Math.max(pad, (vw - 750 * s) / 2) + "px";
+		stage.style.top = Math.max(pad, (vh - 870 * s) / 2) + "px";
+		K = 2 / s;
+		drawSelection();
+	}
+	window.addEventListener("resize", layout);
+
+	/* ---------- queue ---------- */
+	var pasted = 0;
+	function addFiles(files) {
+		var first = -1;
+		for (var i = 0; i < files.length; i++) {
+			var f = files[i];
+			if (f.type && f.type.indexOf("image/") !== 0) continue;
+			var fileName = f.name || ("pasted-" + (++pasted) + ".png");
+			entries.push({
+				file: f, fileName: fileName,
+				name: fileName.replace(/\.[^.]+$/, "").replace(/[^\w\- ]+/g, "").trim() || "mascot",
+				init: false, exported: false,
+				x: S / 2, y: S / 2, scale: 1, rot: 0, flip: false,
+				seeds: [], tol: DEFAULT_TOL, undo: [], redo: [], lastTag: "", lastTime: 0
+			});
+			if (first < 0) first = entries.length - 1;
+		}
+		if (first < 0) { say("No image files in that selection.", "warn"); return; }
+		select(first);
+	}
+	function select(i) {
+		ci = i; cur = null;
+		var e = E(), token = ++loadToken;
+		renderList(); syncUI(); render();
+		if (!e) { view.classList.remove("has-img"); say("Add one or more entries to start."); return; }
+		view.classList.add("has-img");
+		var url = URL.createObjectURL(e.file), im = new Image();
+		im.onload = function () {
+			if (token !== loadToken) { URL.revokeObjectURL(url); return; }
+			var nw = im.naturalWidth || 1500, nh = im.naturalHeight || 1500;
+			var k = Math.min(1, MAX_SRC / Math.max(nw, nh));
+			var w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
+			var c = document.createElement("canvas"); c.width = w; c.height = h;
+			var g = c.getContext("2d", { willReadFrequently: true });
+			g.imageSmoothingQuality = "high";
+			g.drawImage(im, 0, 0, w, h);
+			URL.revokeObjectURL(url);
+			cur = { orig: g.getImageData(0, 0, w, h), proc: document.createElement("canvas"), w: w, h: h, natW: nw, natH: nh };
+			cur.proc.width = w; cur.proc.height = h;
+			applyBg();
+			if (!e.init) {
+				e.init = true;
+				fitState(e);
+				if (hasTransparency()) { setTool("move"); say("Image already has transparency. Place it, then export.", "ok"); }
+				else { setTool("pick"); say("No transparency in this image. Click its background to remove it.", "warn"); }
+			} else {
+				setTool("move");
+				say("Entry " + (ci + 1) + " of " + entries.length + (e.exported ? " (already exported)." : "."));
+			}
+			syncUI(); render();
+		};
+		im.onerror = function () {
+			URL.revokeObjectURL(url);
+			if (token === loadToken) say("Could not read “" + e.fileName + "” as an image.", "warn");
+		};
+		im.src = url;
+	}
+	function removeEntry(i) {
+		entries.splice(i, 1);
+		if (!entries.length) { select(-1); return; }
+		if (i === ci) select(Math.min(i, entries.length - 1));
+		else { if (i < ci) ci--; renderList(); syncUI(); }
+	}
+	function renderList() {
+		var list = $("list"); list.textContent = "";
+		entries.forEach(function (e, i) {
+			var row = document.createElement("div"); row.className = "item" + (i === ci ? " cur" : "");
+			var n = document.createElement("span"); n.className = "n"; n.textContent = i + 1;
+			var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = e.fileName; nm.title = e.fileName;
+			var d = document.createElement("span"); d.className = "done"; d.textContent = e.exported ? "✓" : ""; d.title = e.exported ? "Exported" : "";
+			var x = document.createElement("button"); x.textContent = "×"; x.title = "Remove from the list";
+			x.addEventListener("click", function (ev) { ev.stopPropagation(); removeEntry(i); });
+			row.addEventListener("click", function () { if (i !== ci) select(i); });
+			row.appendChild(n); row.appendChild(nm); row.appendChild(d); row.appendChild(x);
+			list.appendChild(row);
+			if (i === ci && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+		});
+		$("count").textContent = (ci + 1) + " / " + entries.length;
+		$("prev").disabled = ci <= 0;
+		$("next").disabled = ci < 0 || ci >= entries.length - 1;
+	}
+	$("prev").addEventListener("click", function () { if (ci > 0) select(ci - 1); });
+	$("next").addEventListener("click", function () { if (ci >= 0 && ci < entries.length - 1) select(ci + 1); });
+	$("file").addEventListener("change", function (e) { addFiles(e.target.files); e.target.value = ""; });
+	window.addEventListener("paste", function (e) {
+		var f = e.clipboardData && e.clipboardData.files;
+		if (f && f.length) addFiles(f);
+	});
+	["dragenter", "dragover"].forEach(function (t) {
+		window.addEventListener(t, function (e) { e.preventDefault(); view.classList.add("dropping"); });
+	});
+	["dragleave", "drop"].forEach(function (t) {
+		window.addEventListener(t, function (e) {
+			e.preventDefault();
+			if (t === "dragleave" && e.relatedTarget) return;
+			view.classList.remove("dropping");
+			if (t === "drop" && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+		});
+	});
+
+	/* ---------- undo / redo ---------- */
+	function snap(e) { return { x: e.x, y: e.y, scale: e.scale, rot: e.rot, flip: e.flip, tol: e.tol, seeds: e.seeds.slice() }; }
+	function same(a, b) {
+		if (a.x !== b.x || a.y !== b.y || a.scale !== b.scale || a.rot !== b.rot || a.flip !== b.flip || a.tol !== b.tol || a.seeds.length !== b.seeds.length) return false;
+		for (var i = 0; i < a.seeds.length; i++) if (a.seeds[i] !== b.seeds[i]) return false;
+		return true;
+	}
+	function pushUndo(e, s) { e.undo.push(s); if (e.undo.length > 200) e.undo.shift(); e.redo.length = 0; }
+	// Call before changing anything. Repeats with the same tag within 0.7s merge into one undo step.
+	function checkpoint(tag) {
+		var e = E(); if (!e) return;
+		var now = Date.now();
+		if (tag && tag === e.lastTag && now - e.lastTime < 700) { e.lastTime = now; return; }
+		e.lastTag = tag || ""; e.lastTime = now;
+		var s = snap(e);
+		if (e.undo.length && same(e.undo[e.undo.length - 1], s)) return;   // previous action changed nothing
+		pushUndo(e, s);
+	}
+	function restore(e, s) {
+		var bg = s.tol !== e.tol || s.seeds.length !== e.seeds.length || s.seeds.some(function (d, i) { return d !== e.seeds[i]; });
+		e.x = s.x; e.y = s.y; e.scale = s.scale; e.rot = s.rot; e.flip = s.flip; e.tol = s.tol; e.seeds = s.seeds.slice();
+		e.lastTag = "";
+		if (bg) applyBg();
+		syncUI(); render();
+	}
+	function undo() {
+		var e = E(); if (!ready() || !e.undo.length) return;
+		e.redo.push(snap(e)); restore(e, e.undo.pop()); say("Undone.");
+	}
+	function redo() {
+		var e = E(); if (!ready() || !e.redo.length) return;
+		e.undo.push(snap(e)); restore(e, e.redo.pop()); say("Redone.");
+	}
+	$("undo").addEventListener("click", undo);
+	$("redo").addEventListener("click", redo);
+	$("reset").addEventListener("click", function () {
+		var e = E(); if (!ready()) return;
+		checkpoint();
+		e.seeds = []; e.tol = DEFAULT_TOL; e.rot = 0; e.flip = false;
+		applyBg(); fitState(e); syncUI(); render();
+		say("Entry reset to how it was loaded. Undo brings your work back.");
+	});
+
+	/* ---------- background removal ---------- */
+	function applyBg() {
+		var e = E(), o = cur.orig, w = cur.w, h = cur.h, src = o.data, n = w * h;
+		var mask = new Uint8Array(n).fill(255);
+		var tol = e.tol, hi = tol * 1.5 + 6;
+		function ramp(d) { return d <= tol ? 0 : Math.round((d - tol) / (hi - tol) * 255); }
+		e.seeds.forEach(function (sd) {
+			var p0 = (sd.y * w + sd.x) * 4, r = src[p0], g = src[p0 + 1], b = src[p0 + 2];
+			function dist(i) {
+				var p = i * 4;
+				return Math.max(Math.abs(src[p] - r), Math.abs(src[p + 1] - g), Math.abs(src[p + 2] - b));
+			}
+			if (!sd.contig) {
+				for (var i = 0; i < n; i++) { var d = dist(i); if (d <= hi) { var a = ramp(d); if (a < mask[i]) mask[i] = a; } }
+				return;
+			}
+			var seen = new Uint8Array(n), stack = new Int32Array(n), top = 0;
+			stack[top++] = sd.y * w + sd.x; seen[sd.y * w + sd.x] = 1;
+			while (top) {
+				var c = stack[--top], dc = dist(c);
+				if (dc > hi) continue;
+				var ac = ramp(dc); if (ac < mask[c]) mask[c] = ac;
+				if (dc > tol) continue;                // soft edge pixel: fade it, but do not spread through it
+				var cx = c % w, cy = (c - cx) / w, q;
+				if (cx > 0 && !seen[q = c - 1]) { seen[q] = 1; stack[top++] = q; }
+				if (cx < w - 1 && !seen[q = c + 1]) { seen[q] = 1; stack[top++] = q; }
+				if (cy > 0 && !seen[q = c - w]) { seen[q] = 1; stack[top++] = q; }
+				if (cy < h - 1 && !seen[q = c + w]) { seen[q] = 1; stack[top++] = q; }
+			}
+		});
+		var out = new ImageData(new Uint8ClampedArray(src), w, h), od = out.data;
+		var minX = w, minY = h, maxX = -1, maxY = -1, pts = [], hw = w / 2, hh = h / 2;
+		for (var y = 0; y < h; y++) {
+			var r0 = -1, r1 = -1, base = y * w;
+			for (var x = 0; x < w; x++) {
+				var i = base + x, a = od[i * 4 + 3];
+				if (mask[i] < 255) { a = Math.round(a * mask[i] / 255); od[i * 4 + 3] = a; }
+				if (a > 24) { if (r0 < 0) r0 = x; r1 = x; }
+			}
+			if (r0 >= 0) {
+				if (r0 < minX) minX = r0; if (r1 > maxX) maxX = r1;
+				if (y < minY) minY = y; maxY = y;
+				// row extremes: enough to get exact bounds of the art under any rotation
+				pts.push(r0 - hw, y - hh, r1 + 1 - hw, y - hh, r0 - hw, y + 1 - hh, r1 + 1 - hw, y + 1 - hh);
+			}
+		}
+		cur.proc.getContext("2d").putImageData(out, 0, 0);
+		cur.bbox = maxX < 0 ? null : { x0: minX - hw, y0: minY - hh, x1: maxX + 1 - hw, y1: maxY + 1 - hh };
+		cur.pts = new Float32Array(pts);
+		cur.procData = od;
+	}
+	function hasTransparency() {
+		var d = cur.procData, n = cur.w * cur.h, clear = 0;
+		for (var i = 0; i < n; i++) if (d[i * 4 + 3] < 128) clear++;
+		return clear > n * 0.01;
+	}
+	var bgQueued = false;
+	function queueBg() {
+		if (bgQueued || !ready()) return;
+		bgQueued = true;
+		requestAnimationFrame(function () { bgQueued = false; if (ready()) { applyBg(); render(); } });
+	}
+	$("tol").addEventListener("input", function () {
+		var e = E(); $("tol-o").textContent = this.value;
+		if (!ready()) return;
+		checkpoint("tol"); e.tol = +this.value;
+		if (e.seeds.length) queueBg(); else syncButtons();
+	});
+	$("reset-bg").addEventListener("click", function () {
+		var e = E(); if (!ready() || !e.seeds.length) return;
+		checkpoint(); e.seeds = []; applyBg(); render(); say("Background restored.");
+	});
+
+	/* ---------- tools ---------- */
+	function setTool(t) {
+		tool = t;
+		$("tool-move").classList.toggle("on", t === "move");
+		$("tool-pick").classList.toggle("on", t === "pick");
+		view.classList.toggle("pick", t === "pick");
+		drawSelection();
+	}
+	$("tool-move").addEventListener("click", function () { setTool("move"); });
+	$("tool-pick").addEventListener("click", function () { setTool("pick"); });
+
+	/* ---------- geometry ---------- */
+	function toCanvas(ev) {
+		var r = cv.getBoundingClientRect();
+		return { x: (ev.clientX - r.left) * S / r.width, y: (ev.clientY - r.top) * S / r.height };
+	}
+	function xf(e, px, py) {     // image-centred source point -> canvas point
+		var u = px * e.scale * (e.flip ? -1 : 1), v = py * e.scale, r = e.rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+		return { x: e.x + u * c - v * s, y: e.y + u * s + v * c };
+	}
+	function toSource(e, p) {
+		var r = e.rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), dx = p.x - e.x, dy = p.y - e.y;
+		var u = (dx * c + dy * s) / (e.scale * (e.flip ? -1 : 1)), v = (-dx * s + dy * c) / e.scale;
+		return { x: Math.floor(u + cur.w / 2), y: Math.floor(v + cur.h / 2) };
+	}
+	function artRect(e) {        // exact upright bounds of the visible art, in canvas px
+		var p = cur.pts; if (!p || !p.length) return null;
+		var r = e.rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), sx = e.scale * (e.flip ? -1 : 1), sy = e.scale;
+		var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+		for (var i = 0; i < p.length; i += 2) {
+			var u = p[i] * sx, v = p[i + 1] * sy, X = u * c - v * s, Y = u * s + v * c;
+			if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+		}
+		return { x0: e.x + x0, y0: e.y + y0, x1: e.x + x1, y1: e.y + y1 };
+	}
+	function boxCorners(e) {
+		var b = cur.bbox;
+		return [xf(e, b.x0, b.y0), xf(e, b.x1, b.y0), xf(e, b.x1, b.y1), xf(e, b.x0, b.y1)];
+	}
+	function boxCentre(e) { var b = cur.bbox; return b ? xf(e, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2) : { x: e.x, y: e.y }; }
+	function clampScale(s) { return Math.min(MAX_SCALE, Math.max(MIN_SCALE, s)); }
+	function scaleAbout(e, factor, ax, ay) {
+		var old = e.scale; e.scale = clampScale(old * factor);
+		var f = e.scale / old; e.x = ax + (e.x - ax) * f; e.y = ay + (e.y - ay) * f;
+	}
+	function normDeg(d) { d = ((d + 180) % 360 + 360) % 360 - 180; return d === -180 ? 180 : d; }
+	function rotateTo(e, deg, cx, cy) {
+		deg = normDeg(deg);
+		var d = (deg - e.rot) * Math.PI / 180, c = Math.cos(d), s = Math.sin(d), dx = e.x - cx, dy = e.y - cy;
+		e.x = cx + dx * c - dy * s; e.y = cy + dx * s + dy * c; e.rot = Math.round(deg * 100) / 100;
+	}
+	function feetAnchor(e) { var a = artRect(e); return a ? { x: (a.x0 + a.x1) / 2, y: a.y1 } : { x: e.x, y: e.y }; }
+	function clipWarning() {
+		var a = artRect(E()); if (!a) return "Nothing visible is left in the image.";
+		var sides = [];
+		if (a.x0 < -0.5) sides.push("left"); if (a.x1 > S + 0.5) sides.push("right");
+		if (a.y0 < -0.5) sides.push("top"); if (a.y1 > S + 0.5) sides.push("bottom");
+		return sides.length ? "Art runs past the canvas (" + sides.join(", ") + ") and will be cut off there." : "";
+	}
+
+	/* ---------- placement actions ---------- */
+	function fitState(e) { e.scale = clampScale(Math.min(S / cur.w, S / cur.h)); e.x = S / 2; e.y = S / 2; }
+	function sitState(e) {
+		var a = artRect(e); if (!a) return;
+		e.x += S / 2 - (a.x0 + a.x1) / 2; e.y += FEET_Y - a.y1;
+	}
+	function act(id, fn) { $(id).addEventListener("click", function () { if (ready()) fn(E()); }); }
+	act("fit", function (e) { checkpoint(); fitState(e); render(); say("Image fitted to the canvas."); });
+	act("centre", function (e) {
+		var a = artRect(e); if (!a) return;
+		checkpoint(); e.x += S / 2 - (a.x0 + a.x1) / 2; render(); say("Centred sideways.");
+	});
+	act("sit", function (e) {
+		if (!artRect(e)) return;
+		checkpoint(); sitState(e); render(); say("Art centred with its bottom edge resting on the search box.", "ok");
+	});
+	act("match", function (e) {
+		var a = artRect(e); if (!a) return;
+		checkpoint();
+		scaleAbout(e, MASCOT_H / (a.y1 - a.y0), (a.x0 + a.x1) / 2, a.y1);
+		sitState(e); render();
+		say("Art scaled to the current mascot's height (" + MASCOT_H + "px) and sat on the search box.", "ok");
+	});
+	act("flip", function (e) {
+		checkpoint();
+		var c0 = boxCentre(e); e.flip = !e.flip;
+		var c1 = boxCentre(e); e.x += c0.x - c1.x; e.y += c0.y - c1.y;
+		syncUI(); render();
+	});
+	function stepSize(dir) {
+		var e = E(); if (!ready()) return;
+		checkpoint("step"); var a = feetAnchor(e);
+		scaleAbout(e, dir > 0 ? 1.01 : 1 / 1.01, a.x, a.y); render();
+	}
+	$("size-inc").addEventListener("click", function () { stepSize(1); });
+	$("size-dec").addEventListener("click", function () { stepSize(-1); });
+	var LOG = Math.log(MAX_SCALE / MIN_SCALE);
+	$("size").addEventListener("input", function () {
+		var e = E(); if (!ready()) return;
+		checkpoint("slider"); var a = feetAnchor(e);
+		scaleAbout(e, MIN_SCALE * Math.exp(LOG * this.value / 1000) / e.scale, a.x, a.y); render(true);
+	});
+	function setRot(deg, tag) {
+		var e = E(); if (!ready() || isNaN(deg)) return;
+		checkpoint(tag); var c = boxCentre(e); rotateTo(e, deg, c.x, c.y); syncUI(); render();
+	}
+	$("rot").addEventListener("change", function () { setRot(parseFloat(this.value) || 0); });
+	$("rot-inc").addEventListener("click", function () { setRot(E().rot + 1, "rotstep"); });
+	$("rot-dec").addEventListener("click", function () { setRot(E().rot - 1, "rotstep"); });
+
+	/* ---------- render ---------- */
+	function render(fromSlider) {
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, S, S);
+		if (ready()) {
+			var e = E();
+			ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+			ctx.translate(e.x, e.y);
+			ctx.rotate(e.rot * Math.PI / 180);
+			ctx.scale(e.scale * (e.flip ? -1 : 1), e.scale);
+			ctx.drawImage(cur.proc, -cur.w / 2, -cur.h / 2);
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			var a = artRect(e);
+			$("size-o").textContent = a ? Math.round(a.y1 - a.y0) + "px" : "–";
+			if (!fromSlider) $("size").value = Math.round(Math.log(e.scale / MIN_SCALE) / LOG * 1000);
+		} else $("size-o").textContent = "–";
+		drawSelection(); syncButtons(); showMsg();
+	}
+	function setAttrs(el, o) { for (var k in o) el.setAttribute(k, o[k]); }
+	function drawSelection() {
+		var sel = $("sel"), e = E();
+		if (!ready() || !cur.bbox) { sel.style.display = "none"; return; }
+		sel.style.display = "";
+		$("sel-ui").style.display = tool === "move" ? "" : "none";
+		var c = boxCorners(e), pts = c.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+		setAttrs($("box-b"), { points: pts, "stroke-width": 3 * K });
+		setAttrs($("box-f"), { points: pts, "stroke-width": 1.2 * K });
+		var hs = 11 * K;
+		sel.querySelectorAll("rect.h").forEach(function (h, i) {
+			setAttrs(h, { x: c[i].x - hs / 2, y: c[i].y - hs / 2, width: hs, height: hs, "stroke-width": K });
+		});
+		var r = e.rot * Math.PI / 180, up = { x: Math.sin(r), y: -Math.cos(r) };
+		var m = { x: (c[0].x + c[1].x) / 2, y: (c[0].y + c[1].y) / 2 }, k = { x: m.x + up.x * 26 * K, y: m.y + up.y * 26 * K };
+		setAttrs($("stem-b"), { x1: m.x, y1: m.y, x2: k.x, y2: k.y, "stroke-width": 3 * K });
+		setAttrs($("stem-f"), { x1: m.x, y1: m.y, x2: k.x, y2: k.y, "stroke-width": 1.2 * K });
+		setAttrs(sel.querySelector("circle.h"), { cx: k.x, cy: k.y, r: 6.5 * K, "stroke-width": K });
+		$("snap-v").setAttribute("stroke-width", 1.5 * K); $("snap-h").setAttribute("stroke-width", 1.5 * K);
+	}
+	function showSnap(v, h) { $("snap-v").style.display = v ? "" : "none"; $("snap-h").style.display = h ? "" : "none"; }
+	var PLACE_IDS = ["match", "size-dec", "size", "size-inc", "rot-dec", "rot", "rot-inc", "sit", "centre", "fit", "flip", "reset", "export"];
+	function syncButtons() {
+		var e = E(), ok = ready();
+		PLACE_IDS.forEach(function (id) { $(id).disabled = !ok; });
+		$("undo").disabled = !ok || !e.undo.length;
+		$("redo").disabled = !ok || !e.redo.length;
+		$("reset-bg").disabled = !ok || !e.seeds.length;
+	}
+	function syncUI() {
+		var e = E();
+		$("tol").value = e ? e.tol : DEFAULT_TOL; $("tol-o").textContent = $("tol").value;
+		$("rot").value = e ? e.rot : 0;
+		$("flip").classList.toggle("on", !!(e && e.flip));
+		if (!e) $("info").textContent = "Drop files on the preview, or paste an image.";
+		else if (cur) $("info").textContent = cur.natW + " × " + cur.natH + " px · " + e.fileName;
+		else $("info").textContent = "Loading " + e.fileName + "…";
+		$("info").title = e ? e.fileName : "";
+		syncButtons();
+	}
+
+	/* ---------- pointer ---------- */
+	var drag = null;
+	view.addEventListener("pointerdown", function (ev) {
+		if (!ready() || ev.button !== 0) return;
+		var e = E(), p = toCanvas(ev), h = ev.target.getAttribute ? ev.target.getAttribute("data-h") : null;
+		if (tool === "pick") {
+			var s = toSource(e, p);
+			if (s.x < 0 || s.y < 0 || s.x >= cur.w || s.y >= cur.h) { say("Click on the image itself to pick a colour.", "warn"); return; }
+			if (cur.procData[(s.y * cur.w + s.x) * 4 + 3] < 8) { say("That spot is already transparent.", "warn"); return; }
+			checkpoint();
+			e.seeds.push({ x: s.x, y: s.y, contig: $("contig").checked });
+			applyBg(); render();
+			say("Colour removed. Adjust tolerance, click more areas, or switch to Move.", "ok");
+			return;
+		}
+		drag = { type: "move", before: snap(e), p0: p, x0: e.x, y0: e.y, s0: e.scale, r0: e.rot };
+		if (h === "rot") {
+			drag.type = "rot"; drag.c = boxCentre(e); drag.a0 = Math.atan2(p.y - drag.c.y, p.x - drag.c.x);
+		} else if (h !== null) {
+			drag.type = "size"; drag.anchor = boxCorners(e)[(+h + 2) % 4];
+			drag.d0 = Math.max(1, Math.hypot(p.x - drag.anchor.x, p.y - drag.anchor.y));
+		}
+		view.setPointerCapture(ev.pointerId); view.classList.add("dragging");
+	});
+	view.addEventListener("pointermove", function (ev) {
+		if (!drag || !ready()) return;
+		var e = E(), p = toCanvas(ev), d = drag;
+		if (d.type === "move") {
+			e.x = d.x0 + p.x - d.p0.x; e.y = d.y0 + p.y - d.p0.y;
+			var sv = false, sh = false;
+			if (!ev.altKey) {
+				var a = artRect(e), thr = 7 * K;
+				if (a) {
+					var mid = (a.x0 + a.x1) / 2;
+					if (Math.abs(mid - S / 2) < thr) { e.x += S / 2 - mid; sv = true; }
+					if (Math.abs(a.y1 - FEET_Y) < thr) { e.y += FEET_Y - a.y1; sh = true; }
+				}
+			}
+			showSnap(sv, sh);
+		} else if (d.type === "size") {
+			var ns = clampScale(d.s0 * Math.hypot(p.x - d.anchor.x, p.y - d.anchor.y) / d.d0), f = ns / d.s0;
+			e.scale = ns; e.x = d.anchor.x + (d.x0 - d.anchor.x) * f; e.y = d.anchor.y + (d.y0 - d.anchor.y) * f;
+		} else {
+			var deg = d.r0 + (Math.atan2(p.y - d.c.y, p.x - d.c.x) - d.a0) * 180 / Math.PI;
+			if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
+			else if (Math.abs(normDeg(deg)) < 1.5) deg = 0;
+			e.x = d.x0; e.y = d.y0; e.rot = d.r0;
+			rotateTo(e, deg, d.c.x, d.c.y);
+			$("rot").value = e.rot;
+		}
+		render();
+	});
+	function endDrag() {
+		if (!drag) return;
+		var e = E();
+		if (e && !same(drag.before, snap(e))) { pushUndo(e, drag.before); e.lastTag = ""; }
+		drag = null; view.classList.remove("dragging"); showSnap(false, false);
+		syncUI(); render();
+	}
+	view.addEventListener("pointerup", endDrag);
+	view.addEventListener("pointercancel", endDrag);
+	view.addEventListener("wheel", function (ev) {
+		if (!ready()) return;
+		ev.preventDefault();
+		checkpoint("wheel");
+		var p = toCanvas(ev);
+		scaleAbout(E(), Math.exp(-ev.deltaY * 0.0015), p.x, p.y);
+		render();
+	}, { passive: false });
+	window.addEventListener("keydown", function (ev) {
+		var t = ev.target, typing = t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && (t.type === "number" || t.type === "text"));
+		var mod = ev.ctrlKey || ev.metaKey, key = ev.key;
+		if (mod && !typing && (key === "z" || key === "Z")) { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
+		if (mod && !typing && (key === "y" || key === "Y")) { ev.preventDefault(); redo(); return; }
+		if (mod || typing) return;
+		if (key === "PageDown") { ev.preventDefault(); $("next").click(); return; }
+		if (key === "PageUp") { ev.preventDefault(); $("prev").click(); return; }
+		if (!ready()) return;
+		if (key === "+" || key === "=") { ev.preventDefault(); stepSize(1); return; }
+		if (key === "-" || key === "_") { ev.preventDefault(); stepSize(-1); return; }
+		if (t.tagName === "INPUT" && t.type === "range") return;   // let arrows drive a focused slider
+		var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+		if (!d) return;
+		ev.preventDefault();
+		checkpoint("nudge");
+		var n = ev.shiftKey ? 10 : 1, e = E();
+		e.x += d[0] * n; e.y += d[1] * n; render();
+	});
+
+	/* ---------- view options ---------- */
+	$("show-panels").addEventListener("change", function () { stage.classList.toggle("no-panels", !this.checked); });
+	$("show-guide").addEventListener("change", function () { stage.classList.toggle("no-guide", !this.checked); });
+	$("backdrop").addEventListener("change", function () {
+		view.classList.remove("bd-checker", "bd-white");
+		if (this.value) view.classList.add(this.value);
+	});
+
+	/* ---------- export ---------- */
+	$("export").addEventListener("click", function () {
+		if (!ready()) return;
+		var e = E();
+		render();
+		cv.toBlob(function (blob) {
+			var a = document.createElement("a");
+			a.href = URL.createObjectURL(blob);
+			a.download = e.name + "-mascot-1500.png";
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+			e.exported = true; renderList();
+			say("Saved " + a.download + " (1500 × 1500, transparent).", "ok");
+		}, "image/png");
+	});
+
+	layout(); renderList(); syncUI(); render();
+	window.__fitter = { entries: entries, get cur() { return cur; }, get e() { return E(); }, artRect: function () { return artRect(E()); } };
+})();
+</script>
+</body>
+</html>
