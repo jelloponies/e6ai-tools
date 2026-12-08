@@ -23,47 +23,50 @@ body {
 	overflow-y: auto;
 	background: #222;
 	border-right: 1px solid #000;
-	padding: 12px;
+	padding: 10px 12px;
 }
-#side h1 { font-size: 15px; margin: 0 0 2px; color: #ffee95; }
-#side .sub { color: #999; font-size: 11px; margin-bottom: 10px; }
-fieldset { border: 1px solid #3a3a3a; border-radius: 4px; margin: 0 0 10px; padding: 8px 10px 10px; min-width: 0; }
+#side .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; white-space: nowrap; }
+#side h1 { font-size: 15px; margin: 0; color: #ffee95; }
+#side .sub { color: #999; font-size: 11px; }
+fieldset { border: 1px solid #3a3a3a; border-radius: 4px; margin: 0 0 7px; padding: 3px 10px 8px; min-width: 0; }
 legend { color: #ffee95; font-size: 11px; padding: 0 4px; text-transform: uppercase; letter-spacing: .04em; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .row.one { grid-template-columns: 1fr; }
 .row.three { grid-template-columns: 1fr 1fr 1fr; }
+.row.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.row.editrow { margin: 0 0 7px; }
 button, .btn {
 	display: block; width: 100%;
 	background: #404040; color: #fff;
 	border: 0; border-radius: 4px;
-	padding: 7px 6px;
+	padding: 6px 6px;
 	font: inherit; font-size: 12px; text-align: center;
 	cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 button:hover, .btn:hover { background: #4d4d4d; }
 button:disabled { opacity: .4; cursor: default; background: #404040; }
 button.on { background: #ffee95; color: #000; font-weight: bold; }
-button.primary { background: #e8c446; color: #000; font-weight: bold; padding: 10px 6px; font-size: 13px; }
+button.primary { background: #e8c446; color: #000; font-weight: bold; padding: 9px 6px; font-size: 13px; }
 button.primary:hover { background: #ffee95; }
 button.primary:disabled { background: #e8c446; }
 button.step { flex: none; width: 28px; padding: 5px 0; font-size: 14px; line-height: 1; }
-label.line, div.line { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+label.line, div.line { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .line span.k { flex: none; width: 62px; color: #bbb; }
 .line output { flex: none; width: 54px; text-align: right; color: #ffee95; font-variant-numeric: tabular-nums; white-space: nowrap; }
 input[type=range] { flex: 1; min-width: 0; accent-color: #e8c446; }
 input[type=number] { flex: 1; min-width: 0; background: #111; color: #ffee95; border: 1px solid #444; border-radius: 4px; padding: 4px 6px; font: inherit; font-size: 12px; text-align: right; }
-label.chk { display: flex; align-items: center; gap: 6px; margin-top: 8px; cursor: pointer; }
+label.chk { display: flex; align-items: center; gap: 6px; margin-top: 6px; cursor: pointer; }
 input[type=checkbox] { accent-color: #e8c446; margin: 0; }
 select { flex: 1; min-width: 0; background: #404040; color: #fff; border: 0; border-radius: 4px; padding: 5px; font: inherit; font-size: 12px; }
 .hint { color: #999; font-size: 11px; margin-top: 6px; }
 #info { color: #bbb; font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#msg { margin-top: 8px; padding: 6px 8px; border-radius: 4px; background: #1a1a1a; color: #ccc; font-size: 11px; min-height: 30px; }
+#msg { margin-top: 6px; padding: 6px 8px; border-radius: 4px; background: #1a1a1a; color: #ccc; font-size: 11px; min-height: 30px; }
 #msg.warn { background: #4a2a12; color: #ffcf9a; }
 #msg.ok { background: #17361d; color: #b6ecc0; }
 kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4px; font: 10px/1.5 monospace; white-space: nowrap; }
 
 /* queue */
-#list { margin-top: 6px; max-height: 118px; overflow-y: auto; border-radius: 4px; background: #1a1a1a; }
+#list { margin-top: 6px; max-height: 87px; overflow-y: auto; border-radius: 4px; background: #1a1a1a; }
 #list:empty { display: none; }
 #list .item { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #262626; }
 #list .item:last-child { border-bottom: 0; }
@@ -78,7 +81,8 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 #count { text-align: center; color: #bbb; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- stage ---------- */
-#view { flex: 1; position: relative; overflow: hidden; background: #1f1f1f; touch-action: none; cursor: grab; }
+#view { flex: 1; position: relative; overflow: hidden; background: #1f1f1f; touch-action: none; cursor: default; }
+#view.over-art { cursor: grab; }
 #view:not(.has-img) { cursor: pointer; }
 #view.dragging { cursor: grabbing; }
 #view.pick { cursor: crosshair; }
@@ -102,6 +106,8 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 #sel .h[data-h="0"], #sel .h[data-h="2"] { cursor: nwse-resize; }
 #sel .h[data-h="1"], #sel .h[data-h="3"] { cursor: nesw-resize; }
 #sel .h[data-h="rot"] { cursor: alias; }
+#sel-ui { opacity: 0; transition: opacity .12s; }
+#sel-ui.show { opacity: 1; }
 #sel .box-b { fill: none; stroke: #000; stroke-opacity: .6; }
 #sel .box-f { fill: none; stroke: #ffee95; }
 #sel .snap { stroke: #00e5ff; }
@@ -137,8 +143,7 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 <body>
 
 <aside id="side">
-	<h1>Mascot Fitter</h1>
-	<div class="sub">floofgens.net · exports 1500 × 1500 PNG</div>
+	<div class="head"><h1>Mascot Fitter</h1><div class="sub">exports 1500 × 1500 PNG</div></div>
 
 	<fieldset>
 		<legend>1 · Entries</legend>
@@ -155,14 +160,12 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		<div id="info">Drop files on the preview, or paste an image.</div>
 	</fieldset>
 
-	<fieldset>
-		<legend>Edit</legend>
-		<div class="row three">
-			<button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
-			<button id="redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
-			<button id="reset" disabled title="Put this entry back to how it was when loaded">Reset</button>
-		</div>
-	</fieldset>
+	<div class="row four editrow">
+		<button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+		<button id="redo" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+		<button id="reset" disabled title="Put this entry back to how it was when loaded">Reset</button>
+		<button id="flip" disabled title="Mirror the art left to right">Flip</button>
+	</div>
 
 	<fieldset>
 		<legend>2 · Background</legend>
@@ -178,28 +181,15 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	</fieldset>
 
 	<fieldset>
-		<legend>3 · Place</legend>
-		<div class="line"><span class="k">Size</span>
-			<button id="size-dec" class="step" disabled title="1% smaller (−)">−</button>
-			<input id="size" type="range" min="0" max="1000" value="500" disabled>
-			<button id="size-inc" class="step" disabled title="1% bigger (+)">+</button>
-			<output id="size-o">–</output>
-		</div>
-		<div class="line"><span class="k">Rotate</span>
-			<button id="rot-dec" class="step" disabled title="1° anticlockwise">−</button>
-			<input id="rot" type="number" min="-180" max="180" step="0.5" value="0" disabled>
-			<button id="rot-inc" class="step" disabled title="1° clockwise">+</button>
-			<output>deg</output>
-		</div>
+		<legend title="Drag the art to move it, top knob to rotate (Shift = 15° steps). Corners resize toward the side you grab: the opposite side and the bottom edge stay put. Hold Ctrl to resize from the opposite corner instead. Arrow keys nudge 1px (Shift = 10px), + and − resize by 1%. Art snaps to the centre, the box line and the sides of the search box; hold Alt to stop that. Scroll zooms the view; drag empty space or hold the wheel button to pan.">3 · Place</legend>
 		<div class="row">
 			<button id="sit" disabled title="Centre the art and rest its bottom edge on the search box">Sit on search box</button>
 			<button id="centre" disabled title="Centre the art left-to-right">Centre sideways</button>
 		</div>
 		<div class="row">
+			<button id="match-w" disabled title="Scale the art so its left and right edges line up with the search box, and sit it on the box">Match box width</button>
 			<button id="fit" disabled title="Fit the whole image inside the canvas">Fit canvas</button>
-			<button id="flip" disabled>Flip</button>
 		</div>
-		<div class="hint">Drag art to move, corners to resize, top knob to rotate (<kbd>Shift</kbd> = 15° steps). Scroll resizes. Arrows nudge 1px (<kbd>Shift</kbd> = 10). Art snaps to the centre and the box line; hold <kbd>Alt</kbd> to stop that.</div>
 	</fieldset>
 
 	<fieldset>
@@ -207,6 +197,10 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		<label class="chk"><input id="show-panels" type="checkbox" checked> Show top bar and panels</label>
 		<label class="chk" title="On: the bar is squeezed to a narrow 850px window, so its links sit over the mascot. Off: the bar spans the whole preview like a wide window."><input id="bar-over" type="checkbox" checked> Top bar over the image</label>
 		<label class="chk"><input id="show-guide" type="checkbox"> Show guide lines</label>
+		<div class="line"><span class="k">Zoom</span>
+			<button id="zoom-fit" disabled title="Back to the whole preview">Fit to window</button>
+			<output id="zoom-o">100%</output>
+		</div>
 		<label class="line"><span class="k">Backdrop</span>
 			<select id="backdrop">
 				<option value="">Site dark</option>
@@ -250,6 +244,8 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		<svg id="sel" viewBox="0 0 1500 1500" style="display:none">
 			<line id="snap-v" class="snap" x1="750" y1="-400" x2="750" y2="1900" style="display:none"/>
 			<line id="snap-h" class="snap" x1="-400" y1="910" x2="1900" y2="910" style="display:none"/>
+			<line id="snap-l" class="snap" x1="280" y1="-400" x2="280" y2="1900" style="display:none"/>
+			<line id="snap-r" class="snap" x1="1220" y1="-400" x2="1220" y2="1900" style="display:none"/>
 			<g id="sel-ui">
 				<polygon id="box-b" class="box-b"/>
 				<polygon id="box-f" class="box-f"/>
@@ -267,6 +263,7 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	"use strict";
 	var S = 1500;             // export size
 	var BOX_TOP = 900;        // top edge of the search box inside the 1500px image
+	var BOX_L = 280, BOX_R = 1220;   // left and right edges of the search box (470px wide on the site)
 	var FEET_OVERLAP = 10;    // art tucks this many px behind the box, like the current mascot
 	var FEET_Y = BOX_TOP + FEET_OVERLAP;
 	var MAX_SRC = 3000;       // long-side cap for the working copy
@@ -293,24 +290,47 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	}
 
 	/* ---------- stage scaling ---------- */
+	// View zoom: the scroll wheel zooms the preview, it never changes the art.
+	var STAGE_W = 750, STAGE_H = 940, MAX_ZOOM = 8;
+	var fit = { s: 1, left: 0, top: 0 };                 // "fit to window" placement
+	var vz = { custom: false, S: 1, ox: 0, oy: 0 };      // current placement (S = screen px per site px)
 	function layout() {
 		var vw = view.clientWidth, vh = view.clientHeight, pad = 16;
-		var H = 940;
-		var s = Math.max(0.2, Math.min(1, (vw - pad * 2) / 750, (vh - pad * 2) / H));
-		stage.style.transform = "scale(" + s + ")";
-		stage.style.left = Math.max(pad, (vw - 750 * s) / 2) + "px";
-		stage.style.top = Math.max(pad, (vh - H * s) / 2) + "px";
-		// the site's top bar spans the whole window: stretch it across the preview
-		var tb = $("topbar"), left = Math.max(pad, (vw - 750 * s) / 2);
+		fit.s = Math.max(0.2, Math.min(1, (vw - pad * 2) / STAGE_W, (vh - pad * 2) / STAGE_H));
+		fit.left = Math.max(pad, (vw - STAGE_W * fit.s) / 2);
+		fit.top = Math.max(pad, (vh - STAGE_H * fit.s) / 2);
+		if (vz.custom && vz.S < fit.s) vz.custom = false;
+		if (!vz.custom) { vz.S = fit.s; vz.ox = fit.left; vz.oy = fit.top; }
+		applyView();
+	}
+	function applyView() {
+		var vw = view.clientWidth, vh = view.clientHeight, m = 80;
+		if (vz.custom) {   // never let the whole preview slide out of sight
+			vz.ox = Math.min(vw - m, Math.max(m - STAGE_W * vz.S, vz.ox));
+			vz.oy = Math.min(vh - m, Math.max(m - STAGE_H * vz.S, vz.oy));
+		}
+		stage.style.transform = "scale(" + vz.S + ")";
+		stage.style.left = vz.ox + "px";
+		stage.style.top = vz.oy + "px";
+		var tb = $("topbar");
 		if ($("bar-over").checked) {
 			// narrow window (850px): the links end up over the mascot, the worst case for covering it
 			tb.style.left = "-50px"; tb.style.width = "850px"; tb.classList.remove("narrow");
 		} else {
-			tb.style.left = (-left / s) + "px"; tb.style.width = (vw / s) + "px";
-			tb.classList.toggle("narrow", vw / s < 840);
+			// the site's top bar spans the whole window: stretch it across the preview (at fit size, whatever the zoom)
+			tb.style.left = (-fit.left / fit.s) + "px"; tb.style.width = (vw / fit.s) + "px";
+			tb.classList.toggle("narrow", vw / fit.s < 840);
 		}
-		K = 2 / s;
+		K = 2 / vz.S;
+		$("zoom-o").textContent = Math.round(vz.S * 100) + "%";
+		$("zoom-fit").disabled = !vz.custom;
 		drawSelection();
+	}
+	function zoomAt(mx, my, factor) {
+		var S2 = Math.min(MAX_ZOOM, Math.max(fit.s, vz.S * factor));
+		if (S2 <= fit.s * 1.001) { vz.custom = false; layout(); return; }   // zoomed all the way out: back to fit
+		vz.ox = mx - (mx - vz.ox) * S2 / vz.S; vz.oy = my - (my - vz.oy) * S2 / vz.S;
+		vz.S = S2; vz.custom = true; applyView();
 	}
 	window.addEventListener("resize", layout);
 
@@ -606,6 +626,13 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		if (!artRect(e)) return;
 		checkpoint(); sitState(e); render(); say("Art centred with its bottom edge resting on the search box.", "ok");
 	});
+	act("match-w", function (e) {
+		var a = artRect(e); if (!a) return;
+		checkpoint();
+		scaleAbout(e, (BOX_R - BOX_L) / (a.x1 - a.x0), (a.x0 + a.x1) / 2, a.y1);
+		sitState(e); render();
+		say("Art scaled to the width of the search box and sat on it.", "ok");
+	});
 	act("flip", function (e) {
 		checkpoint();
 		var c0 = boxCentre(e); e.flip = !e.flip;
@@ -617,24 +644,8 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		checkpoint("step"); var a = feetAnchor(e);
 		scaleAbout(e, dir > 0 ? 1.01 : 1 / 1.01, a.x, a.y); render();
 	}
-	$("size-inc").addEventListener("click", function () { stepSize(1); });
-	$("size-dec").addEventListener("click", function () { stepSize(-1); });
-	var LOG = Math.log(MAX_SCALE / MIN_SCALE);
-	$("size").addEventListener("input", function () {
-		var e = E(); if (!ready()) return;
-		checkpoint("slider"); var a = feetAnchor(e);
-		scaleAbout(e, MIN_SCALE * Math.exp(LOG * this.value / 1000) / e.scale, a.x, a.y); render(true);
-	});
-	function setRot(deg, tag) {
-		var e = E(); if (!ready() || isNaN(deg)) return;
-		checkpoint(tag); var c = boxCentre(e); rotateTo(e, deg, c.x, c.y); syncUI(); render();
-	}
-	$("rot").addEventListener("change", function () { setRot(parseFloat(this.value) || 0); });
-	$("rot-inc").addEventListener("click", function () { setRot(E().rot + 1, "rotstep"); });
-	$("rot-dec").addEventListener("click", function () { setRot(E().rot - 1, "rotstep"); });
-
 	/* ---------- render ---------- */
-	function render(fromSlider) {
+	function render() {
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, S, S);
 		if (ready()) {
@@ -645,18 +656,17 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 			ctx.scale(e.scale * (e.flip ? -1 : 1), e.scale);
 			ctx.drawImage(cur.proc, -cur.w / 2, -cur.h / 2);
 			ctx.setTransform(1, 0, 0, 1, 0, 0);
-			var a = artRect(e);
-			$("size-o").textContent = a ? Math.round(a.y1 - a.y0) + "px" : "–";
-			if (!fromSlider) $("size").value = Math.round(Math.log(e.scale / MIN_SCALE) / LOG * 1000);
-		} else $("size-o").textContent = "–";
+		}
 		drawSelection(); syncButtons(); showMsg();
 	}
 	function setAttrs(el, o) { for (var k in o) el.setAttribute(k, o[k]); }
 	function drawSelection() {
 		var sel = $("sel"), e = E();
-		if (!ready() || !cur.bbox) { sel.style.display = "none"; return; }
+		if (!ready() || !cur.bbox) { sel.style.display = "none"; view.classList.remove("over-art"); return; }
 		sel.style.display = "";
 		$("sel-ui").style.display = tool === "move" ? "" : "none";
+		$("sel-ui").classList.toggle("show", hover || (!!drag && drag.type !== "pan"));
+		view.classList.toggle("over-art", tool === "move" && (hover || (!!drag && drag.type !== "pan")));   // frame only while the pointer is on the art
 		var c = boxCorners(e), pts = c.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
 		setAttrs($("box-b"), { points: pts, "stroke-width": 3 * K });
 		setAttrs($("box-f"), { points: pts, "stroke-width": 1.2 * K });
@@ -669,10 +679,13 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		setAttrs($("stem-b"), { x1: m.x, y1: m.y, x2: k.x, y2: k.y, "stroke-width": 3 * K });
 		setAttrs($("stem-f"), { x1: m.x, y1: m.y, x2: k.x, y2: k.y, "stroke-width": 1.2 * K });
 		setAttrs(sel.querySelector("circle.h"), { cx: k.x, cy: k.y, r: 6.5 * K, "stroke-width": K });
-		$("snap-v").setAttribute("stroke-width", 1.5 * K); $("snap-h").setAttribute("stroke-width", 1.5 * K);
+		["snap-v", "snap-h", "snap-l", "snap-r"].forEach(function (id) { $(id).setAttribute("stroke-width", 1.5 * K); });
 	}
-	function showSnap(v, h) { $("snap-v").style.display = v ? "" : "none"; $("snap-h").style.display = h ? "" : "none"; }
-	var PLACE_IDS = ["size-dec", "size", "size-inc", "rot-dec", "rot", "rot-inc", "sit", "centre", "fit", "flip", "reset", "export"];
+	function showSnap(v, h, l, r) {
+		$("snap-v").style.display = v ? "" : "none"; $("snap-h").style.display = h ? "" : "none";
+		$("snap-l").style.display = l ? "" : "none"; $("snap-r").style.display = r ? "" : "none";
+	}
+	var PLACE_IDS = ["match-w", "sit", "centre", "fit", "flip", "reset", "export"];
 	function syncButtons() {
 		var e = E(), ok = ready();
 		PLACE_IDS.forEach(function (id) { $(id).disabled = !ok; });
@@ -683,7 +696,6 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	function syncUI() {
 		var e = E();
 		$("tol").value = e ? e.tol : DEFAULT_TOL; $("tol-o").textContent = $("tol").value;
-		$("rot").value = e ? e.rot : 0;
 		$("flip").classList.toggle("on", !!(e && e.flip));
 		if (!e) $("info").textContent = "Drop files on the preview, or paste an image.";
 		else if (cur) $("info").textContent = cur.natW + " × " + cur.natH + " px · " + e.fileName;
@@ -693,10 +705,28 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	}
 
 	/* ---------- pointer ---------- */
-	var drag = null;
+	var drag = null, hover = false, lastPt = null;
+	// true when the pointer is inside the art's frame, with room for the handles and the rotate knob
+	function overArt(p) {
+		var e = E(); if (!ready() || !cur.bbox) return false;
+		var c = boxCentre(e), b = cur.bbox, r = e.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+		var dx = p.x - c.x, dy = p.y - c.y, u = dx * cs + dy * sn, v = -dx * sn + dy * cs;
+		var hw = (b.x1 - b.x0) * e.scale / 2, hh = (b.y1 - b.y0) * e.scale / 2, m = 14 * K;
+		return Math.abs(u) <= hw + m && v <= hh + m && v >= -hh - 40 * K;
+	}
+	function setHover(ev) {
+		var h = ev ? overArt(toCanvas(ev)) : false;
+		if (h !== hover) { hover = h; drawSelection(); }
+	}
+	view.addEventListener("pointerleave", function () { if (!drag) setHover(null); });
 	view.addEventListener("pointerdown", function (ev) {
-		if (!ready() || ev.button !== 0) return;
+		if (!ready() || (ev.button !== 0 && ev.button !== 1)) return;
 		var e = E(), p = toCanvas(ev), h = ev.target.getAttribute ? ev.target.getAttribute("data-h") : null;
+		function startPan() {
+			drag = { type: "pan", px: ev.clientX, py: ev.clientY, ox: vz.ox, oy: vz.oy };
+			view.setPointerCapture(ev.pointerId); view.classList.add("dragging");
+		}
+		if (ev.button === 1) { ev.preventDefault(); startPan(); return; }
 		if (tool === "pick") {
 			var s = toSource(e, p);
 			if (s.x < 0 || s.y < 0 || s.x >= cur.w || s.y >= cur.h) { say("Click on the image itself to pick a colour.", "warn"); return; }
@@ -707,60 +737,88 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 			say("Colour removed. Adjust tolerance, click more areas, or switch to Move.", "ok");
 			return;
 		}
+		hover = overArt(p);
+		if (h === null && !hover) { startPan(); drawSelection(); return; }   // empty space pans the view; only the art itself can be grabbed
 		drag = { type: "move", before: snap(e), p0: p, x0: e.x, y0: e.y, s0: e.scale, r0: e.rot };
 		if (h === "rot") {
 			drag.type = "rot"; drag.c = boxCentre(e); drag.a0 = Math.atan2(p.y - drag.c.y, p.x - drag.c.x);
 		} else if (h !== null) {
-			drag.type = "size"; drag.anchor = boxCorners(e)[(+h + 2) % 4];
-			drag.d0 = Math.max(1, Math.hypot(p.x - drag.anchor.x, p.y - drag.anchor.y));
+			drag.type = "size"; drag.corner = boxCorners(e)[(+h + 2) % 4]; drag.rect0 = artRect(e);
+			// default anchor: the art's opposite side, on its bottom edge. The far side and the bottom stay where they are.
+			var grabbed = boxCorners(e)[+h], bc = boxCentre(e), r0 = drag.rect0;
+			drag.side = r0 ? { x: grabbed.x >= bc.x ? r0.x0 : r0.x1, y: r0.y1 } : drag.corner;
 		}
-		view.setPointerCapture(ev.pointerId); view.classList.add("dragging");
+		lastPt = p;
+		view.setPointerCapture(ev.pointerId); view.classList.add("dragging"); drawSelection();
 	});
 	view.addEventListener("pointermove", function (ev) {
-		if (!drag || !ready()) return;
+		if (!drag) { setHover(ev); return; }
+		if (drag.type === "pan") {
+			vz.ox = drag.ox + ev.clientX - drag.px; vz.oy = drag.oy + ev.clientY - drag.py;
+			vz.custom = true; applyView(); return;
+		}
+		if (!ready()) return;
 		var e = E(), p = toCanvas(ev), d = drag;
+		lastPt = p;
 		if (d.type === "move") {
 			e.x = d.x0 + p.x - d.p0.x; e.y = d.y0 + p.y - d.p0.y;
-			var sv = false, sh = false;
+			var sv = false, sh = false, sl = false, sr = false;
 			if (!ev.altKey) {
 				var a = artRect(e), thr = 7 * K;
 				if (a) {
-					var mid = (a.x0 + a.x1) / 2;
-					if (Math.abs(mid - S / 2) < thr) { e.x += S / 2 - mid; sv = true; }
+					// sideways: centre line, or an art edge on a search-box edge, whichever is closest
+					var cand = [[S / 2 - (a.x0 + a.x1) / 2, "v"], [BOX_L - a.x0, "l"], [BOX_R - a.x1, "r"]], best = null;
+					cand.forEach(function (c) { if (Math.abs(c[0]) < thr && (!best || Math.abs(c[0]) < Math.abs(best[0]))) best = c; });
+					if (best) {
+						e.x += best[0];
+						cand.forEach(function (c) { if (Math.abs(c[0] - best[0]) < 0.75) { if (c[1] === "v") sv = true; else if (c[1] === "l") sl = true; else sr = true; } });
+					}
 					if (Math.abs(a.y1 - FEET_Y) < thr) { e.y += FEET_Y - a.y1; sh = true; }
 				}
 			}
-			showSnap(sv, sh);
+			showSnap(sv, sh, sl, sr);
 		} else if (d.type === "size") {
-			var ns = clampScale(d.s0 * Math.hypot(p.x - d.anchor.x, p.y - d.anchor.y) / d.d0), f = ns / d.s0;
-			e.scale = ns; e.x = d.anchor.x + (d.x0 - d.anchor.x) * f; e.y = d.anchor.y + (d.y0 - d.anchor.y) * f;
+			var an = ev.ctrlKey || ev.metaKey ? d.corner : d.side, r0 = d.rect0;
+			var d0 = Math.max(1, Math.hypot(d.p0.x - an.x, d.p0.y - an.y));
+			var f = clampScale(d.s0 * Math.hypot(p.x - an.x, p.y - an.y) / d0) / d.s0, zl = false, zr = false;
+			if (!ev.altKey && r0) {
+				// snap an art edge onto the matching search-box edge
+				var edge = function (x0) { return an.x + (x0 - an.x) * f; }, thr2 = 7 * K;
+				var fl = Math.abs(r0.x0 - an.x) > 1 ? (BOX_L - an.x) / (r0.x0 - an.x) : 0, fr = Math.abs(r0.x1 - an.x) > 1 ? (BOX_R - an.x) / (r0.x1 - an.x) : 0;
+				var dl = Math.abs(edge(r0.x0) - BOX_L), dr = Math.abs(edge(r0.x1) - BOX_R);
+				if (fl > 0 && dl < thr2 && (dl <= dr || !(fr > 0))) f = fl; else if (fr > 0 && dr < thr2) f = fr;
+				f = clampScale(d.s0 * f) / d.s0;
+				zl = Math.abs(edge(r0.x0) - BOX_L) < 0.75; zr = Math.abs(edge(r0.x1) - BOX_R) < 0.75;
+			}
+			e.scale = d.s0 * f; e.x = an.x + (d.x0 - an.x) * f; e.y = an.y + (d.y0 - an.y) * f;
+			showSnap(false, false, zl, zr);
 		} else {
 			var deg = d.r0 + (Math.atan2(p.y - d.c.y, p.x - d.c.x) - d.a0) * 180 / Math.PI;
 			if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
 			else if (Math.abs(normDeg(deg)) < 1.5) deg = 0;
 			e.x = d.x0; e.y = d.y0; e.rot = d.r0;
 			rotateTo(e, deg, d.c.x, d.c.y);
-			$("rot").value = e.rot;
 		}
 		render();
 	});
 	function endDrag() {
 		if (!drag) return;
+		if (drag.type === "pan") { drag = null; view.classList.remove("dragging"); drawSelection(); return; }
 		var e = E();
 		if (e && !same(drag.before, snap(e))) { pushUndo(e, drag.before); e.lastTag = ""; }
-		drag = null; view.classList.remove("dragging"); showSnap(false, false);
+		drag = null; view.classList.remove("dragging"); showSnap(false, false, false, false);
+		if (e && lastPt) hover = overArt(lastPt);
 		syncUI(); render();
 	}
 	view.addEventListener("pointerup", endDrag);
 	view.addEventListener("pointercancel", endDrag);
 	view.addEventListener("wheel", function (ev) {
-		if (!ready()) return;
 		ev.preventDefault();
-		checkpoint("wheel");
-		var p = toCanvas(ev);
-		scaleAbout(E(), Math.exp(-ev.deltaY * 0.0015), p.x, p.y);
-		render();
+		var r = view.getBoundingClientRect();
+		zoomAt(ev.clientX - r.left, ev.clientY - r.top, Math.exp(-ev.deltaY * 0.0015));
+		if (!drag) setHover(ev);
 	}, { passive: false });
+	view.addEventListener("mousedown", function (ev) { if (ev.button === 1) ev.preventDefault(); });   // no browser auto-scroll
 	window.addEventListener("keydown", function (ev) {
 		var t = ev.target, typing = t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && (t.type === "number" || t.type === "text"));
 		var mod = ev.ctrlKey || ev.metaKey, key = ev.key;
@@ -787,6 +845,7 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	/* ---------- view options ---------- */
 	$("show-panels").addEventListener("change", function () { stage.classList.toggle("no-panels", !this.checked); });
 	$("bar-over").addEventListener("change", layout);
+	$("zoom-fit").addEventListener("click", function () { vz.custom = false; layout(); });
 	$("show-guide").addEventListener("change", function () { stage.classList.toggle("no-guide", !this.checked); });
 	$("backdrop").addEventListener("change", function () {
 		view.classList.remove("bd-checker", "bd-white");
