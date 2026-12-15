@@ -59,14 +59,17 @@ label.chk { display: flex; align-items: center; gap: 6px; margin-top: 6px; curso
 input[type=checkbox] { accent-color: #e8c446; margin: 0; }
 select { flex: 1; min-width: 0; background: #404040; color: #fff; border: 0; border-radius: 4px; padding: 5px; font: inherit; font-size: 12px; }
 .hint { color: #999; font-size: 11px; margin-top: 6px; }
-#info { color: #bbb; font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.exports { margin-top: 0; }
+.row.exports button.primary { font-size: 12px; padding: 9px 4px; }
+#busy { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.55); cursor: wait; align-items: center; justify-content: center; color: #ffee95; font-size: 18px; }
+#busy.on { display: flex; }
 #msg { margin-top: 6px; padding: 6px 8px; border-radius: 4px; background: #1a1a1a; color: #ccc; font-size: 11px; min-height: 30px; }
 #msg.warn { background: #4a2a12; color: #ffcf9a; }
 #msg.ok { background: #17361d; color: #b6ecc0; }
 kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4px; font: 10px/1.5 monospace; white-space: nowrap; }
 
 /* queue */
-#list { margin-top: 6px; max-height: 87px; overflow-y: auto; border-radius: 4px; background: #1a1a1a; }
+#list { margin-top: 6px; max-height: 78px; overflow-y: auto; border-radius: 4px; background: #1a1a1a; }
 #list:empty { display: none; }
 #list .item { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #262626; }
 #list .item:last-child { border-bottom: 0; }
@@ -74,7 +77,8 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 #list .item.cur { background: #3a3520; color: #ffee95; }
 #list .item .n { flex: none; width: 18px; color: #888; text-align: right; font-variant-numeric: tabular-nums; }
 #list .item .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#list .item .done { flex: none; width: 14px; color: #7ddc8c; text-align: center; }
+#list .item .done { flex: none; min-width: 14px; color: #7ddc8c; text-align: right; font-size: 10px; white-space: nowrap; }
+#list .item .done.over { color: #ffb070; }
 #list .item button { flex: none; width: 22px; padding: 2px 0; background: none; color: #999; font-size: 13px; }
 #list .item button:hover { background: #5a2a2a; color: #fff; }
 #nav { align-items: center; }
@@ -157,7 +161,6 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 			<div id="count">0 / 0</div>
 			<button id="next" disabled title="Next entry (Page Down)">Next ▶</button>
 		</div>
-		<div id="info">Drop files on the preview, or paste an image.</div>
 	</fieldset>
 
 	<div class="row four editrow">
@@ -210,10 +213,14 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		</label>
 	</fieldset>
 
-	<button id="export" class="primary" disabled>Export transparent PNG</button>
+	<div class="row exports">
+		<button id="export" class="primary" disabled title="Save the selected entry as a transparent PNG, kept under the site's 500 KB limit">Export PNG</button>
+		<button id="export-all" class="primary" disabled title="Save every opened entry as one zip for the bulk uploader. Name each source file after its post number (12345.png) so the uploader can look up the artist.">Export all (zip)</button>
+	</div>
 	<div id="msg">Add one or more entries to start.</div>
 </aside>
 
+<div id="busy"><span id="busy-text">Exporting…</span></div>
 <main id="view">
 	<div id="stage" class="no-guide">
 		<canvas id="cv" width="1500" height="1500"></canvas>
@@ -354,11 +361,11 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		if (first < 0) { say("No image files in that selection.", "warn"); return; }
 		select(first);
 	}
-	function select(i) {
+	function select(i, done) {
 		ci = i; cur = null;
 		var e = E(), token = ++loadToken;
 		renderList(); syncUI(); render();
-		if (!e) { view.classList.remove("has-img"); say("Add one or more entries to start."); return; }
+		if (!e) { view.classList.remove("has-img"); say("Add one or more entries to start."); if (done) done(false); return; }
 		view.classList.add("has-img");
 		var url = URL.createObjectURL(e.file), im = new Image();
 		im.onload = function () {
@@ -384,10 +391,12 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 				say("Entry " + (ci + 1) + " of " + entries.length + (e.exported ? " (already exported)." : "."));
 			}
 			syncUI(); render();
+			if (done) done(true);
 		};
 		im.onerror = function () {
 			URL.revokeObjectURL(url);
 			if (token === loadToken) say("Could not read “" + e.fileName + "” as an image.", "warn");
+			if (done) done(false);
 		};
 		im.src = url;
 	}
@@ -403,7 +412,9 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 			var row = document.createElement("div"); row.className = "item" + (i === ci ? " cur" : "");
 			var n = document.createElement("span"); n.className = "n"; n.textContent = i + 1;
 			var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = e.fileName; nm.title = e.fileName;
-			var d = document.createElement("span"); d.className = "done"; d.textContent = e.exported ? "✓" : ""; d.title = e.exported ? "Exported" : "";
+			var d = document.createElement("span"); d.className = "done"; d.textContent = e.exported ? (exportNote(e) ? exportNote(e) + " ✓" : "✓") : "";
+			d.title = e.exported ? "Exported" + (e.shrunk ? " (reduced to " + e.shrunk + ")" : "") + (e.over ? ", still over 500 KB" : "") : "";
+			if (e.over) d.classList.add("over");
 			var x = document.createElement("button"); x.textContent = "×"; x.title = "Remove from the list";
 			x.addEventListener("click", function (ev) { ev.stopPropagation(); removeEntry(i); });
 			row.addEventListener("click", function () { if (i !== ci) select(i); });
@@ -697,10 +708,7 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 		var e = E();
 		$("tol").value = e ? e.tol : DEFAULT_TOL; $("tol-o").textContent = $("tol").value;
 		$("flip").classList.toggle("on", !!(e && e.flip));
-		if (!e) $("info").textContent = "Drop files on the preview, or paste an image.";
-		else if (cur) $("info").textContent = cur.natW + " × " + cur.natH + " px · " + e.fileName;
-		else $("info").textContent = "Loading " + e.fileName + "…";
-		$("info").title = e ? e.fileName : "";
+		$("export-all").disabled = !entries.length;
 		syncButtons();
 	}
 
@@ -853,23 +861,268 @@ kbd { background: #111; border: 1px solid #444; border-radius: 3px; padding: 0 4
 	});
 
 	/* ---------- export ---------- */
+	var CRC = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+	function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+	/* ---------- file-size limit: palette PNG (like TinyPNG), then smaller dimensions ---------- */
+	var MAX_BYTES = 490000;                          // the site allows 500 KB per mascot; stay safely under
+	var SHRINK_SIZES = [1500, 1400, 1300, 1200, 1100, 1000, 900, 800, 750];
+	var DITHER = 0.7;                                // how strongly colour error is spread to neighbours (0 = none)
+	function canvasBlob(c) { return new Promise(function (res) { c.toBlob(res, "image/png"); }); }
+	function fmtKB(n) { return n >= 1024 * 1024 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
+
+	// Reduce RGBA pixels to at most 256 colours. Works on premultiplied colour so transparency is handled properly.
+	// Returns { palette: [[r,g,b,a]...], index: Uint8Array }.
+	function quantize(px, w, h) {
+		var n = w * h, i, k;
+		// 1. histogram in 5-bit-per-channel buckets of premultiplied colour
+		var HB = 1 << 20, cnt = new Uint32Array(HB), sr = new Float64Array(HB), sg = new Float64Array(HB), sb = new Float64Array(HB), sa = new Float64Array(HB);
+		var clear = 0;
+		for (i = 0; i < n; i++) {
+			var p = i * 4, a = px[p + 3];
+			if (a === 0) { clear++; continue; }
+			var r = px[p] * a / 255, g = px[p + 1] * a / 255, b = px[p + 2] * a / 255;
+			k = ((r >> 3) << 15) | ((g >> 3) << 10) | ((b >> 3) << 5) | (a >> 3);
+			cnt[k]++; sr[k] += r; sg[k] += g; sb[k] += b; sa[k] += a;
+		}
+		var m = 0; for (k = 0; k < HB; k++) if (cnt[k]) m++;
+		var C = new Float32Array(m * 4), W = new Float64Array(m), j = 0;
+		for (k = 0; k < HB; k++) if (cnt[k]) { var c = cnt[k]; C[j * 4] = sr[k] / c; C[j * 4 + 1] = sg[k] / c; C[j * 4 + 2] = sb[k] / c; C[j * 4 + 3] = sa[k] / c; W[j] = c; j++; }
+		cnt = sr = sg = sb = sa = null;
+		var maxColours = clear ? 255 : 256;
+		// 2. median cut: keep splitting the box with the most colour spread
+		var order = new Uint32Array(m); for (i = 0; i < m; i++) order[i] = i;
+		function stats(lo, hi) {
+			var s = [0, 0, 0, 0], q = [0, 0, 0, 0], wt = 0, d, v, t;
+			for (t = lo; t < hi; t++) { var e = order[t], we = W[e]; wt += we; for (d = 0; d < 4; d++) { v = C[e * 4 + d]; s[d] += v * we; q[d] += v * v * we; } }
+			var best = 0, bestVar = -1, total = 0;
+			for (d = 0; d < 4; d++) { var vr = q[d] - s[d] * s[d] / wt; total += vr; if (vr > bestVar) { bestVar = vr; best = d; } }
+			return { lo: lo, hi: hi, axis: best, score: total, mean: s[best] / wt };
+		}
+		var boxes = m ? [stats(0, m)] : [];
+		while (boxes.length < maxColours) {
+			var bi = -1, bs = 1e-6;
+			for (i = 0; i < boxes.length; i++) if (boxes[i].hi - boxes[i].lo > 1 && boxes[i].score > bs) { bs = boxes[i].score; bi = i; }
+			if (bi < 0) break;
+			var bx = boxes[bi], ax = bx.axis, lo = bx.lo, hi = bx.hi - 1, mean = bx.mean;
+			while (lo <= hi) {                      // partition around the weighted mean
+				while (lo <= hi && C[order[lo] * 4 + ax] <= mean) lo++;
+				while (lo <= hi && C[order[hi] * 4 + ax] > mean) hi--;
+				if (lo < hi) { var tmp = order[lo]; order[lo] = order[hi]; order[hi] = tmp; lo++; hi--; }
+			}
+			if (lo <= bx.lo || lo >= bx.hi) { bx.score = 0; continue; }
+			boxes[bi] = stats(bx.lo, lo); boxes.push(stats(lo, bx.hi));
+		}
+		var K = boxes.length, P = new Float32Array(Math.max(1, K) * 4);
+		for (i = 0; i < K; i++) {
+			var wt = 0, s4 = [0, 0, 0, 0];
+			for (j = boxes[i].lo; j < boxes[i].hi; j++) { var e2 = order[j]; wt += W[e2]; for (k = 0; k < 4; k++) s4[k] += C[e2 * 4 + k] * W[e2]; }
+			for (k = 0; k < 4; k++) P[i * 4 + k] = s4[k] / wt;
+		}
+		function nearest(r, g, b, a) {
+			var best = 0, bd = Infinity;
+			for (var t = 0; t < K; t++) {
+				var o = t * 4, dr = P[o] - r, dg = P[o + 1] - g, db = P[o + 2] - b, da = P[o + 3] - a, dd = dr * dr + dg * dg + db * db + da * da;
+				if (dd < bd) { bd = dd; best = t; }
+			}
+			return best;
+		}
+		var solid = [];                                 // palette entries that are fully opaque
+		function nearestSolid(r, g, b) {                // solid pixels only ever get solid colours
+			var best = -1, bd = Infinity;
+			for (var u = 0; u < solid.length; u++) {
+				var o = solid[u] * 4, dr = P[o] - r, dg = P[o + 1] - g, db = P[o + 2] - b, dd = dr * dr + dg * dg + db * db;
+				if (dd < bd) { bd = dd; best = solid[u]; }
+			}
+			return best < 0 ? nearest(r, g, b, 255) : best;
+		}
+		// 3. two rounds of k-means to tighten the palette
+		for (var round = 0; round < 2 && K; round++) {
+			var acc = new Float64Array(K * 5);
+			for (i = 0; i < m; i++) { var t2 = nearest(C[i * 4], C[i * 4 + 1], C[i * 4 + 2], C[i * 4 + 3]) * 5; acc[t2] += C[i * 4] * W[i]; acc[t2 + 1] += C[i * 4 + 1] * W[i]; acc[t2 + 2] += C[i * 4 + 2] * W[i]; acc[t2 + 3] += C[i * 4 + 3] * W[i]; acc[t2 + 4] += W[i]; }
+			for (i = 0; i < K; i++) if (acc[i * 5 + 4]) for (k = 0; k < 4; k++) P[i * 4 + k] = acc[i * 5 + k] / acc[i * 5 + 4];
+		}
+		for (i = 0; i < K; i++) if (P[i * 4 + 3] > 251) {       // nearly opaque -> fully opaque
+			var f = 255 / P[i * 4 + 3]; P[i * 4] = Math.min(255, P[i * 4] * f); P[i * 4 + 1] = Math.min(255, P[i * 4 + 1] * f); P[i * 4 + 2] = Math.min(255, P[i * 4 + 2] * f); P[i * 4 + 3] = 255;
+		}
+		for (i = 0; i < K; i++) if (P[i * 4 + 3] === 255) solid.push(i);
+		// 4. map every pixel, spreading the colour error to its neighbours (Floyd-Steinberg) so gradients stay smooth
+		var index = new Uint8Array(n), CLEAR = K;      // the fully transparent entry goes last for now
+		var cache = new Int16Array(1 << 23).fill(-1);
+		var errA = new Float32Array((w + 2) * 3), errB = new Float32Array((w + 2) * 3);
+		for (var y = 0; y < h; y++) {
+			for (var x = 0; x < w; x++) {
+				var pi = (y * w + x) * 4, al = px[pi + 3], eo = (x + 1) * 3;
+				if (al === 0) { index[y * w + x] = CLEAR; continue; }
+				var rr = px[pi] * al / 255 + errA[eo], gg = px[pi + 1] * al / 255 + errA[eo + 1], bb = px[pi + 2] * al / 255 + errA[eo + 2];
+				rr = rr < 0 ? 0 : rr > al ? al : rr; gg = gg < 0 ? 0 : gg > al ? al : gg; bb = bb < 0 ? 0 : bb > al ? al : bb;
+				var key = ((rr >> 2) << 17) | ((gg >> 2) << 11) | ((bb >> 2) << 5) | (al === 255 ? 31 : Math.min(30, al >> 3)), ix = cache[key];
+				if (ix < 0) { ix = al === 255 ? nearestSolid(rr, gg, bb) : nearest(rr, gg, bb, al); cache[key] = ix; }
+				index[y * w + x] = ix;
+				var er = (rr - P[ix * 4]) * DITHER, eg = (gg - P[ix * 4 + 1]) * DITHER, eb = (bb - P[ix * 4 + 2]) * DITHER;
+				errA[eo + 3] += er * 0.4375; errA[eo + 4] += eg * 0.4375; errA[eo + 5] += eb * 0.4375;
+				errB[eo - 3] += er * 0.1875; errB[eo - 2] += eg * 0.1875; errB[eo - 1] += eb * 0.1875;
+				errB[eo] += er * 0.3125; errB[eo + 1] += eg * 0.3125; errB[eo + 2] += eb * 0.3125;
+				errB[eo + 3] += er * 0.0625; errB[eo + 4] += eg * 0.0625; errB[eo + 5] += eb * 0.0625;
+			}
+			var sw = errA; errA = errB; errB = sw; errB.fill(0);
+		}
+		// 5. final palette, un-premultiplied, with see-through entries first (keeps the PNG's transparency table short)
+		var pal = [];
+		for (i = 0; i < K; i++) { var A = P[i * 4 + 3], u = A > 0 ? 255 / A : 0; pal.push([Math.round(Math.min(255, P[i * 4] * u)), Math.round(Math.min(255, P[i * 4 + 1] * u)), Math.round(Math.min(255, P[i * 4 + 2] * u)), Math.round(A), i]); }
+		if (clear) pal.push([0, 0, 0, 0, CLEAR]);
+		pal.sort(function (p1, p2) { return p1[3] - p2[3]; });
+		var remap = new Uint8Array(pal.length);
+		for (i = 0; i < pal.length; i++) remap[pal[i][4]] = i;
+		for (i = 0; i < n; i++) index[i] = remap[index[i]];
+		return { palette: pal, index: index };
+	}
+	// Write an 8-bit palette PNG with transparency.
+	function palettePng(q, w, h) {
+		function chunk(type, data) {
+			var out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+			dv.setUint32(0, data.length);
+			for (var i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+			out.set(data, 8);
+			dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+			return out;
+		}
+		var ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+		dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 3;
+		var np = q.palette.length, plte = new Uint8Array(np * 3), nt = 0, i;
+		for (i = 0; i < np; i++) { plte[i * 3] = q.palette[i][0]; plte[i * 3 + 1] = q.palette[i][1]; plte[i * 3 + 2] = q.palette[i][2]; if (q.palette[i][3] < 255) nt = i + 1; }
+		var trns = new Uint8Array(nt); for (i = 0; i < nt; i++) trns[i] = q.palette[i][3];
+		var raw = new Uint8Array((w + 1) * h);
+		for (var y = 0; y < h; y++) raw.set(q.index.subarray(y * w, y * w + w), y * (w + 1) + 1);
+		var stream = new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"));
+		return new Response(stream).arrayBuffer().then(function (z) {
+			var parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("PLTE", plte)];
+			if (nt) parts.push(chunk("tRNS", trns));
+			parts.push(chunk("IDAT", new Uint8Array(z)), chunk("IEND", new Uint8Array(0)));
+			return new Blob(parts, { type: "image/png" });
+		});
+	}
+	// The current entry as a PNG that fits the limit. Resolves { blob, size, shrunk, over }.
+	async function exportBlob() {
+		render();
+		var full = await canvasBlob(cv);
+		if (full.size <= MAX_BYTES || typeof CompressionStream !== "function") {
+			return { blob: full, size: S, shrunk: "", over: full.size > MAX_BYTES };
+		}
+		var last = null;
+		for (var i = 0; i < SHRINK_SIZES.length; i++) {
+			var n = SHRINK_SIZES[i], src = cv;
+			if (n !== S) {
+				src = document.createElement("canvas"); src.width = src.height = n;
+				var g = src.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, n, n);
+			}
+			var data = src.getContext("2d").getImageData(0, 0, n, n).data;
+			await new Promise(function (r) { setTimeout(r, 0); });      // let the "Exporting…" text paint
+			var png = await palettePng(quantize(data, n, n), n, n);
+			last = { blob: png, size: n, shrunk: n === S ? "256 colours" : "256 colours, " + n + " × " + n, over: png.size > MAX_BYTES };
+			if (!last.over) break;
+		}
+		return last;
+	}
+	function exportNote(e) {       // short text for the entry list
+		if (!e.exported || !e.bytes) return "";
+		return fmtKB(e.bytes) + (e.outSize && e.outSize !== S ? " · " + e.outSize + "px" : "");
+	}
+
+
+	function record(e, out) { e.exported = true; e.bytes = out.blob.size; e.outSize = out.size; e.shrunk = out.shrunk; e.over = out.over; }
+	function describe(out) {
+		return out.size + " × " + out.size + ", " + fmtKB(out.blob.size) + (out.shrunk ? ", reduced to " + out.shrunk + " to fit 500 KB" : "");
+	}
 	$("export").addEventListener("click", function () {
 		if (!ready()) return;
 		var e = E();
-		render();
-		cv.toBlob(function (blob) {
+		$("busy-text").textContent = "Exporting…"; $("busy").classList.add("on");
+		exportBlob().then(function (out) {
 			var a = document.createElement("a");
-			a.href = URL.createObjectURL(blob);
-			a.download = e.name + "-mascot-1500.png";
+			a.href = URL.createObjectURL(out.blob);
+			a.download = e.name + "-mascot.png";
 			document.body.appendChild(a); a.click(); a.remove();
 			setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-			e.exported = true; renderList();
-			say("Saved " + a.download + " (1500 × 1500, transparent).", "ok");
-		}, "image/png");
+			record(e, out); renderList();
+			$("busy").classList.remove("on");
+			if (out.over) say("Saved " + a.download + " (" + describe(out) + "), but it is still over the site's 500 KB limit.", "warn");
+			else say("Saved " + a.download + " (" + describe(out) + ").", "ok");
+		}).catch(function (err) { $("busy").classList.remove("on"); say("Export failed: " + err.message, "warn"); });
+	});
+
+	/* ---------- export all: one zip with every opened entry, for the bulk uploader ---------- */
+	function zipStore(files) {      // plain "stored" zip, no compression (PNGs are already compressed)
+		var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+		var d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+		files.forEach(function (f) {
+			var name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+			var lh = new DataView(new ArrayBuffer(30));
+			lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+			lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true);
+			lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+			var ch = new DataView(new ArrayBuffer(46));
+			ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+			ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true);
+			ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+			parts.push(lh.buffer, name, f.data); central.push(ch.buffer, name);
+			offset += 30 + name.length + n;
+		});
+		var cdSize = 0; central.forEach(function (c) { cdSize += c.byteLength; });
+		var end = new DataView(new ArrayBuffer(22));
+		end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+		return new Blob(parts.concat(central, [end.buffer]), { type: "application/zip" });
+	}
+	$("export-all").addEventListener("click", function () {
+		var todo = [], skipped = 0;
+		entries.forEach(function (e, i) { if (e.init) todo.push(i); else skipped++; });
+		if (!todo.length) { say("Open at least one entry before exporting.", "warn"); return; }
+		var back = ci, files = [], used = {}, failed = 0, noNumber = 0, shrunk = 0, smaller = 0, over = 0;
+		$("busy").classList.add("on");
+		function finish() {
+			var a = document.createElement("a");
+			a.href = URL.createObjectURL(zipStore(files));
+			a.download = "mascots-for-upload.zip";
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+			select(back, function () {
+				$("busy").classList.remove("on"); renderList();
+				var notes = [];
+				if (skipped) notes.push(skipped + " never-opened " + (skipped === 1 ? "entry was" : "entries were") + " left out");
+				if (failed) notes.push(failed + " could not be read");
+				if (noNumber) notes.push(noNumber + " not named after a post number");
+				if (over) notes.push(over + " still over 500 KB");
+				var info = [];
+				if (shrunk) info.push(shrunk + " reduced to 256 colours to fit 500 KB" + (smaller ? ", " + smaller + " of them also made smaller" : ""));
+				say("Saved mascots-for-upload.zip with " + files.length + " mascot" + (files.length === 1 ? "" : "s") + (info.length ? ": " + info.join("; ") : "") + (notes.length ? " (" + notes.join("; ") + ")." : "."), notes.length ? "warn" : "ok");
+			});
+		}
+		function step(k) {
+			if (k >= todo.length) { finish(); return; }
+			$("busy-text").textContent = "Exporting " + (k + 1) + " / " + todo.length + "…";
+			select(todo[k], function (ok) {
+				if (!ok || !ready()) { failed++; step(k + 1); return; }
+				var e = E();
+				exportBlob().then(function (out) {
+					return out.blob.arrayBuffer().then(function (buf) {
+						var base = e.name, name = base + "-mascot.png", n = 2;
+						while (used[name.toLowerCase()]) name = base + "-" + (n++) + "-mascot.png";
+						used[name.toLowerCase()] = true;
+						files.push({ name: name, data: new Uint8Array(buf) });
+						if (!/^\d/.test(name)) noNumber++;
+						if (out.shrunk) shrunk++;
+						if (out.size !== S) smaller++;
+						if (out.over) over++;
+						record(e, out);
+						step(k + 1);
+					});
+				}).catch(function () { failed++; step(k + 1); });
+			});
+		}
+		step(0);
 	});
 
 	layout(); renderList(); syncUI(); render();
-	window.__fitter = { entries: entries, get cur() { return cur; }, get e() { return E(); }, artRect: function () { return artRect(E()); } };
+	window.__fitter = { quantize: quantize, palettePng: palettePng, setDither: function (v) { DITHER = v; }, entries: entries, get cur() { return cur; }, get e() { return E(); }, artRect: function () { return artRect(E()); } };
 })();
 </script>
 </body>
